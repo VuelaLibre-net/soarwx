@@ -135,8 +135,8 @@ export const MODEL_CAPABILITIES: Readonly<Record<OpenMeteoModel, ModelCapabiliti
     coverage: "global",
     rank: 7,
   },
-  // ECMWF does not serve pressure level profiles at standard endpoints;
-  // it provides boundary layer height and surface CAPE only.
+  // Native IFS returned null profiles at LEFM. IFS 0.25° supplied the
+  // following pressure levels at /v1/forecast on 2026-12-19.
   ecmwf_ifs: {
     id: "ecmwf_ifs",
     pressureLevelsHpa: [],
@@ -152,7 +152,7 @@ export const MODEL_CAPABILITIES: Readonly<Record<OpenMeteoModel, ModelCapabiliti
   },
   ecmwf_ifs025: {
     id: "ecmwf_ifs025",
-    pressureLevelsHpa: [],
+    pressureLevelsHpa: [1000, 925, 850, 700, 600, 500, 400],
     heightLevelsM: [],
     hasSensibleHeatFlux: false,
     hasBoundaryLayerHeight: false,

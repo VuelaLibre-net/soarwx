@@ -5,6 +5,8 @@
  */
 
 export const SURFACE_VARIABLES = [
+  "precipitation",
+  "precipitation_probability",
   "temperature_2m",
   "relative_humidity_2m",
   "dew_point_2m",

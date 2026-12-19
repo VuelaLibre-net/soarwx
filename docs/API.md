@@ -478,7 +478,7 @@ mean.fromDeg;
 | `SoundingQuality` | `interface SoundingQuality — 10 fields` | — |
 | `StableLayer` | `interface StableLayer — 5 fields` | — |
 | `StableLayerKind` | `type StableLayerKind = "inversion" \| "isothermal" \| "stable"` | — |
-| `SurfaceState` | `interface SurfaceState — 12 fields` | — |
+| `SurfaceState` | `interface SurfaceState — 14 fields` | — |
 | `WindComponents` | `interface WindComponents — 2 fields` | — |
 | `WindVector` | `interface WindVector — 2 fields` | — |
 
@@ -570,6 +570,7 @@ if (climb.ok) climb.value;   // 1.11 m/s
 | `function reconcileMixingHeight(parcelAglM: Metres, modelAglM: Metres \| null, toleranceFrac?: number): MixingHeightResult` | — | Glendening (DrJack): "when mixing results from shear rather than |
 | `function superadiabaticExcessK(sounding: Sounding, referenceAglM?: Metres): number` | Surface layer superadiabatic potential temperature excess. | Convective surface layer structure |
 | `function surfaceHeatFlux(input: HeatFluxInput): HeatFluxResult` | Sensible heat flux, along with kinematic and virtual representations. | Allen (2006) |
+| `function surfaceTemperatureAtTarget(sounding: Sounding, mslM: Metres): Result<Kelvin>` | Surface temperature for a dry parcel to match the environment at the requested altitude (TI = 0). | Wallace & Hobbs (2006) |
 | `function thermalIndexAt(sounding: Sounding, maxSurfaceTempK: Kelvin, mslM: Metres): Result<number>` | Thermal index at a specified altitude above mean sea level. | Classical thermal index method |
 | `function thermalTop(sounding: Sounding, maxSurfaceTempK: Kelvin): Result<ThermalTopResult>` | Thermal ceiling via parcel method: altitude where a surface parcel lifted at maximum temperature ceases to be warmer than the environment. | Parcel method |
 | `function triggerTemperature(sounding: Sounding): Result<TriggerResult>` | Trigger temperature and Convective Condensation Level (CCL). | Classical CCL and convective temperature method |
@@ -1146,8 +1147,10 @@ soundingModels();                                    // models that serve vertic
 | `function buildForecastRequest(site: Site, options: ForecastRequestOptions): HttpRequest` | Constructs an HTTP request for Open-Meteo forecast API. | Requirements R-13.3 through R-13.5 from docs/REQUIREMENTS.md |
 | `function cacheKey(url: string, body: URLSearchParams): string` | Computes stable cache key from endpoint URL and query payload. |  |
 | `function centredRadiationWm2(response: OpenMeteoResponse, index: number): number` | Returns centered shortwave radiation value (W/m²). | §4.7 of docs/OPEN_METEO_INTEGRATION.md |
+| `function compareModelDays(days: readonly ModelDay[]): { agreement: "single" \| "none" \| "mixed" \| "all"; confidence: SoaringDay["confidence"]; }` | Window agreement and best-hour ceiling dispersion answer separate questions. |  |
 | `function fetchForecast(site: Site, options: ForecastRequestOptions, clientOptions?: OpenMeteoOptions): Promise<Result<{ response: OpenMeteoResponse; request: HttpRequest; }>>` | Fetches model forecast and validates request echo and returned units. |  |
 | `function fetchSoaringDay(site: Site, dateLocal: string, options?: SoaringDayOptions): Promise<Result<MultiModelResult>>` | Fetches and computes soaring day forecast for site and date across ensemble models. | docs/OPEN_METEO_INTEGRATION.md §6.1 and §6.4 |
+| `function forecastForDate(response: OpenMeteoResponse, date: string): Result<OpenMeteoResponse>` | Split a range by local date before normalisation. |  |
 | `function hasData(response: OpenMeteoResponse, key: string): boolean` | Checks whether a variable contains non-null values. | §4.8 of docs/OPEN_METEO_INTEGRATION.md |
 | `function levelsForSite(site: Site, available: readonly number[], marginM?: number): readonly number[]` | Identifies pressure levels above ground elevation for a site. | Requirement R-1.2 and §5.2 of docs/OPEN_METEO_INTEGRATION.md |
 | `function levelVariableNames(levelsHpa: readonly number[]): string[]` | Returns full variable names for the specified pressure levels. |  |
@@ -1183,7 +1186,7 @@ soundingModels();                                    // models that serve vertic
 | `PRESSURE_LEVELS_HPA` | `const PRESSURE_LEVELS_HPA: readonly [1000, 975, 950, 925, 900, 850, 800, 700, 600, 500]` | Standard pressure levels (hPa) requested for atmospheric soundings. |
 | `RECOMMENDED_ENSEMBLE` | `const RECOMMENDED_ENSEMBLE: readonly OpenMeteoModel[]` | Recommended 3-model multi-agency ensemble for multi-model confidence analysis. |
 | `RETRYABLE_STATUS` | `const RETRYABLE_STATUS: readonly [429, 500, 502, 503, 504]` | Retryable HTTP status codes. |
-| `SURFACE_VARIABLES` | `const SURFACE_VARIABLES: readonly ["temperature_2m", "relative_humidity_2m", "dew_point_2m", "surface_pressure", "pressure_msl", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "temperature_80m", "wind_speed_80m", "wind_direction_80m", "temperature_120m", "wind_speed_120m", "wind_direction_120m", "temperature_180m", "wind_speed_180m", "wind_direction_180m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "shortwave_radiation", "sensible_heat_flux", "latent_heat_flux", "cape", "convective_inhibition", "lifted_index", "boundary_layer_height", "soil_moisture_0_to_1cm", "is_day"]` | Open-Meteo API variable catalog. |
+| `SURFACE_VARIABLES` | `const SURFACE_VARIABLES: readonly ["precipitation", "precipitation_probability", "temperature_2m", "relative_humidity_2m", "dew_point_2m", "surface_pressure", "pressure_msl", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "temperature_80m", "wind_speed_80m", "wind_direction_80m", "temperature_120m", "wind_speed_120m", "wind_direction_120m", "temperature_180m", "wind_speed_180m", "wind_direction_180m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "shortwave_radiation", "sensible_heat_flux", "latent_heat_flux", "cape", "convective_inhibition", "lifted_index", "boundary_layer_height", "soil_moisture_0_to_1cm", "is_day"]` | Open-Meteo API variable catalog. |
 
 **Types**
 
@@ -1410,4 +1413,4 @@ en.DISCLAIMER;   // "Advisory forecast only. This does not replace..."
 
 ---
 
-This reference covers the **397 exported symbols** across the fifteen entry points of the package. It is generated from the published `.d.ts` files, so it cannot deviate from what compiles.
+This reference covers the **400 exported symbols** across the fifteen entry points of the package. It is generated from the published `.d.ts` files, so it cannot deviate from what compiles.

@@ -22,6 +22,8 @@ export const ELEVATION_ECHO_TOLERANCE_M = 1;
 
 /** Expected units per variable category. */
 export const EXPECTED_UNITS: Readonly<Record<string, string>> = {
+  precipitation: "mm",
+  precipitation_probability: "%",
   temperature_2m: "°C",
   surface_pressure: "hPa",
   pressure_msl: "hPa",

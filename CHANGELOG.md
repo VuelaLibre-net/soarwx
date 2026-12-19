@@ -11,6 +11,11 @@ not just the delta.
 
 ## [Unreleased]
 
+- Support ECMWF IFS 0.25° profiles and optional hourly precipitation and probability.
+- Split multi-day responses by local date and report soaring window agreement separately
+  from ceiling dispersion. Suppress dispersion when a responding day has no best hour.
+- Expose the inverse dry parcel temperature for a target MSL altitude (TI = 0).
+
 ## [0.12.2] - 2026-11-21
 
 ### Fixed
