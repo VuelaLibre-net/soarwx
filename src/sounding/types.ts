@@ -20,6 +20,10 @@ export interface Level {
 }
 
 export interface SurfaceState {
+  /** Accumulation over the preceding hour in metres. */
+  readonly precipitationM?: number | null;
+  /** Probability as a fraction, when supplied by the provider. */
+  readonly precipitationProbabilityFrac?: number | null;
   readonly tempK: Kelvin;
   readonly dewpointK: Kelvin;
   /** Station surface pressure. **Not** altimeter setting (QNH). */

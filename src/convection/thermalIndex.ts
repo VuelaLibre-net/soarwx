@@ -57,6 +57,27 @@ export function thermalIndexAt(
   );
 }
 
+/**
+ * Surface temperature for a dry parcel to match the environment at the
+ * requested altitude (TI = 0). Inverse of thermalIndexAt using Poisson's
+ * equation. A diagnostic only: intervening inversions can still cap ascent.
+ * @source Wallace & Hobbs (2006), Atmospheric Science, 2nd ed., eq. 3.54.
+ */
+export function surfaceTemperatureAtTarget(
+  sounding: Sounding,
+  mslM: Metres,
+): Result<Kelvin> {
+  const level = interpolateAtHeight(sounding, mslM);
+  if (!level.ok) return level;
+  return ok(
+    dryAdiabaticLift(
+      level.value.tempK,
+      level.value.pressurePa,
+      sounding.surface.pressurePa,
+    ),
+  );
+}
+
 function parcelTempAt(
   maxSurfaceTempK: Kelvin,
   surfacePressurePa: Pascal,

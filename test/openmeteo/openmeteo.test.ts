@@ -29,7 +29,12 @@ import {
 } from "../../src/openmeteo/cache.js";
 import { sendRequest, fetchForecast } from "../../src/openmeteo/client.js";
 import type { FetchLike } from "../../src/openmeteo/client.js";
-import { fetchSoaringDay } from "../../src/openmeteo/forecast.js";
+import { forecastForDate } from "../../src/openmeteo/normalize.js";
+import {
+  thermalIndexAt,
+  surfaceTemperatureAtTarget,
+} from "../../src/convection/thermalIndex.js";
+import { fetchSoaringDay, compareModelDays } from "../../src/openmeteo/forecast.js";
 import type { OpenMeteoResponse } from "../../src/openmeteo/types.js";
 import { m, mps } from "../../src/units/branded.js";
 import { GLIDER_CLUB } from "../../src/aircraft/profiles.js";
@@ -72,9 +77,9 @@ describe("model capabilities catalog", () => {
     expect(MODEL_CAPABILITIES.ecmwf_ifs.pressureLevelsHpa).toEqual([]);
   });
 
-  it("excludes ECMWF from sounding-capable models", () => {
+  it("distinguishes IFS grid resolutions for soundings", () => {
     expect(soundingModels()).not.toContain("ecmwf_ifs");
-    expect(soundingModels()).not.toContain("ecmwf_ifs025");
+    expect(soundingModels()).toContain("ecmwf_ifs025");
     expect(soundingModels()[0]).toBe("icon_eu");
   });
 
@@ -605,6 +610,48 @@ describe("normalization edge cases", () => {
 
 describe("forecast options", () => {
   const iconBody = raw("lefm-2026-08-18-icon_eu.json");
+
+  it("isolates local days, preserves precipitation and matches TI zero", async () => {
+    const data = parsed("lefm-2026-08-18-icon_eu.json");
+    const sliced = forecastForDate(
+      {
+        ...data,
+        daily: { time: ["2026-08-17", "2026-08-18"], sunrise: ["a", "b"] },
+        hourly: { ...data.hourly, precipitation: [0.3], precipitation_probability: [20] },
+      },
+      "2026-08-18",
+    );
+    expect(forecastForDate(data, "1900-01-01").ok).toBe(false);
+    expect(sliced.ok).toBe(true);
+    if (!sliced.ok) return;
+    expect(sliced.value.daily?.["sunrise"]).toEqual(["b"]);
+    const result = await fetchSoaringDay(FUENTEMILANOS_SITE, "2026-08-18", {
+      models: ["icon_eu"],
+      fetch: stubFetch([{ status: 200, body: JSON.stringify(sliced.value) }]),
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const { day, perModel } = result.value;
+    const sounding = day.hours[0]?.sounding;
+    expect(sounding?.surface.precipitationM).toBeCloseTo(0.0003, 6);
+    expect(sounding?.surface.precipitationProbabilityFrac).toBe(0.2);
+    if (!sounding) return;
+    const temp = surfaceTemperatureAtTarget(sounding, m(2000));
+    expect(temp.ok).toBe(true);
+    if (temp.ok)
+      expect(thermalIndexAt(sounding, temp.value, m(2000))).toEqual({
+        ok: true,
+        value: expect.closeTo(0, 6),
+      });
+    expect(surfaceTemperatureAtTarget(sounding, m(0)).ok).toBe(false);
+    expect(compareModelDays(perModel).agreement).toBe("single");
+    expect(
+      compareModelDays([
+        ...perModel,
+        { model: "gfs_seamless", day: { ...day, windows: [], best: null } },
+      ]),
+    ).toEqual({ agreement: "mixed", confidence: null });
+  });
 
   it("accepts custom aircraft profile and scoring configuration", async () => {
     const fetchStub = stubFetch([{ status: 200, body: iconBody }]);

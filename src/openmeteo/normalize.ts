@@ -61,6 +61,34 @@ export interface NormalisedForecast {
 }
 
 /**
+ * Split a range by local date before normalisation. Daily solar times, flux
+ * sign detection and radiation centring match an individual day request.
+ * Local days can have a variable number of hours.
+ */
+export function forecastForDate(
+  response: OpenMeteoResponse,
+  date: string,
+): Result<OpenMeteoResponse> {
+  const axis = times(response);
+  const start = axis.findIndex((stamp) => stamp.startsWith(date + "T"));
+  if (start < 0) return err("MISSING_VARIABLE", "date absent from forecast", { date });
+  let end = start + 1;
+  while (axis[end]?.startsWith(date + "T")) end++;
+  const hourly: Record<string, HourlySeries | readonly string[]> = {};
+  for (const [key, values] of Object.entries(response.hourly)) {
+    hourly[key] = values.slice(start, end);
+  }
+  const daily: Record<string, readonly string[]> = {};
+  const index = response.daily?.["time"]?.indexOf(date) ?? -1;
+  if (index >= 0) {
+    for (const [key, values] of Object.entries(response.daily ?? {})) {
+      daily[key] = values.slice(index, index + 1);
+    }
+  }
+  return ok({ ...response, hourly, daily });
+}
+
+/**
  * Normalizes Open-Meteo response into hourly observations for `computeDay`.
  *
  * @source docs/OPEN_METEO_INTEGRATION.md §6.1, steps 9 to 12.
@@ -168,7 +196,11 @@ function readSurface(response: OpenMeteoResponse, index: number): SurfaceState |
   if (temp === null || dew === null || pressure === null) return null;
 
   const gust = value(response, "wind_gusts_10m", index);
+  const rain = value(response, "precipitation", index);
+  const probability = value(response, "precipitation_probability", index);
   return {
+    precipitationM: rain === null ? null : rain / 1000,
+    precipitationProbabilityFrac: probability === null ? null : probability / 100,
     tempK: celsiusToK(temp),
     dewpointK: celsiusToK(dew),
     pressurePa: hPaToPa(pressure),

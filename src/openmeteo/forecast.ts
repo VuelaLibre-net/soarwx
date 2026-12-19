@@ -57,7 +57,6 @@ export async function fetchSoaringDay(
 
   const perModel: ModelDay[] = [];
   const failed: { model: OpenMeteoModel; reason: string }[] = [];
-  const samples: ModelSample[] = [];
 
   settled.forEach((result, index) => {
     const model = models[index];
@@ -67,14 +66,6 @@ export async function fetchSoaringDay(
       return;
     }
     perModel.push({ model, day: result.value });
-    const best = result.value.best;
-    if (best !== null) {
-      samples.push({
-        model,
-        ceilingAglM: best.ceiling.aglM,
-        wStarMs: best.thermal.wStarMs,
-      });
-    }
   });
 
   const leader = perModel[0];
@@ -83,10 +74,36 @@ export async function fetchSoaringDay(
   }
 
   return ok({
-    day: { ...leader.day, confidence: confidenceFrom(samples) },
+    day: { ...leader.day, confidence: compareModelDays(perModel).confidence },
     perModel,
     failed,
   });
+}
+
+/** Window agreement and best-hour ceiling dispersion answer separate questions. */
+export function compareModelDays(days: readonly ModelDay[]): {
+  agreement: "single" | "none" | "mixed" | "all";
+  confidence: SoaringDay["confidence"];
+} {
+  const windows = days.filter(({ day }) => day.windows.length > 0).length;
+  const agreement =
+    days.length < 2
+      ? "single"
+      : windows === 0
+        ? "none"
+        : windows === days.length
+          ? "all"
+          : "mixed";
+  const samples: ModelSample[] = [];
+  for (const { model, day } of days) {
+    if (day.best === null) return { agreement, confidence: null };
+    samples.push({
+      model,
+      ceilingAglM: day.best.ceiling.aglM,
+      wStarMs: day.best.thermal.wStarMs,
+    });
+  }
+  return { agreement, confidence: confidenceFrom(samples) };
 }
 
 async function oneModel(
